@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Persona</string>
+    <string name="auth_headline">Craft living characters.\nConverse without limits.</string>
+    <string name="auth_subtitle">Design distinct AI personas with rich backstories, quirks, and voices—and bring them to life in real-time conversation.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="roster_title">Persona Studio</string>
+    <string name="roster_search_hint">Search characters or traits…</string>
+    <string name="create_character_cta">New Character</string>
+    <string name="seed_starters_cta">Load Starter Cast</string>
+    <string name="empty_roster_title">Your Stage Awaits</string>
+    <string name="empty_roster_subtitle">Forge a brand-new AI character from scratch, or summon our 16 curated starter personas to begin chatting right away.</string>
+    <string name="forge_title_create">Forge Character</string>
+    <string name="forge_title_edit">Refine Persona</string>
+    <string name="forge_spark_ai">Spark with AI</string>
+    <string name="chat_input_hint">Speak to %1$s…</string>
+    <string name="sign_out_title">Sign out of Persona?</string>
+    <string name="sign_out_message">Your characters and conversation histories remain safely synced to your account.</string>
+</resources>

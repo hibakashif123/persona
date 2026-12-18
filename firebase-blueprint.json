@@ -1,0 +1,126 @@
+{
+  "entities": {
+    "CharacterPersona": {
+      "title": "CharacterPersona",
+      "description": "A user-created AI chatbot character with unique personality traits, backstory, and speaking style.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID of the owner user."
+        },
+        "name": {
+          "type": "string",
+          "description": "Character display name (1-60 chars)."
+        },
+        "tagline": {
+          "type": "string",
+          "description": "Short role or archetype subtitle (0-100 chars)."
+        },
+        "avatarKey": {
+          "type": "string",
+          "description": "Identifier for the character portrait or emblem avatar."
+        },
+        "accentKey": {
+          "type": "string",
+          "description": "Identifier for the character's accent palette."
+        },
+        "traits": {
+          "type": "array",
+          "description": "Up to 8 personality trait tags."
+        },
+        "backstory": {
+          "type": "string",
+          "description": "Character lore, history, and motivations (1-2500 chars)."
+        },
+        "speakingStyle": {
+          "type": "string",
+          "description": "Tone, vocabulary, and conversational mannerisms (0-600 chars)."
+        },
+        "greeting": {
+          "type": "string",
+          "description": "Opening line spoken by the character in a new chat (0-500 chars)."
+        },
+        "lastMessagePreview": {
+          "type": "string",
+          "description": "Preview of the latest message in the character's chat (0-200 chars)."
+        },
+        "messageCount": {
+          "type": "integer",
+          "description": "Total number of persisted messages with this character."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the character was created (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest edit or message (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "tagline",
+        "avatarKey",
+        "accentKey",
+        "traits",
+        "backstory",
+        "speakingStyle",
+        "greeting",
+        "lastMessagePreview",
+        "messageCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "A single turn in a conversation between the user and an AI character.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Denormalized UID of the owner user."
+        },
+        "characterId": {
+          "type": "string",
+          "description": "ID of the parent CharacterPersona document."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Speaker role in the conversation."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message body text (1-12000 chars)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was recorded (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "characterId",
+        "role",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/CharacterPersona" },
+      "description": "User-owned AI characters."
+    },
+    "/users/{userId}/characters/{characterId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Chronological chat history for a specific AI character."
+    }
+  }
+}

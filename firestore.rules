@@ -1,0 +1,112 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCharacterPersona(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+             data.tagline is string && data.tagline.size() <= 100 &&
+             data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 64 &&
+             data.accentKey is string && data.accentKey.size() >= 1 && data.accentKey.size() <= 32 &&
+             data.traits is list && data.traits.size() <= 8 &&
+             (data.traits.size() == 0 || (data.traits[0] is string && data.traits[0].size() <= 32)) &&
+             data.backstory is string && data.backstory.size() >= 1 && data.backstory.size() <= 2500 &&
+             data.speakingStyle is string && data.speakingStyle.size() <= 600 &&
+             data.greeting is string && data.greeting.size() <= 500 &&
+             data.lastMessagePreview is string && data.lastMessagePreview.size() <= 200 &&
+             data.messageCount is int && data.messageCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.characterId is string && isValidId(data.characterId) &&
+             data.role is string && data.role in ['user', 'model'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 12000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId}/characters/{characterId} {
+      allow get: if isOwner(userId) && isValidId(characterId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(characterId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'name', 'tagline', 'avatarKey', 'accentKey',
+                         'traits', 'backstory', 'speakingStyle', 'greeting',
+                         'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'name', 'tagline', 'avatarKey', 'accentKey',
+                         'traits', 'backstory', 'speakingStyle', 'greeting',
+                         'lastMessagePreview', 'messageCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCharacterPersona(incoming());
+
+      allow update: if isOwner(userId) &&
+                       isValidId(characterId) &&
+                       isValidCharacterPersona(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt && (
+                         // Action 1: Edit character persona details
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'tagline', 'avatarKey', 'accentKey',
+                           'traits', 'backstory', 'speakingStyle', 'greeting', 'updatedAt'
+                         ]) ||
+                         // Action 2: Sync latest chat metadata
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'lastMessagePreview', 'messageCount', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(characterId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(characterId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(characterId) &&
+                         isValidId(messageId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().characterId == characterId &&
+                         incoming().keys().hasAll(['userId', 'characterId', 'role', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'characterId', 'role', 'text', 'createdAt']) &&
+                         isValidChatMessage(incoming()) &&
+                         existsAfter(/databases/$(database)/documents/users/$(userId)/characters/$(characterId));
+
+        allow update: if false;
+
+        allow delete: if isOwner(userId) && isValidId(characterId) && isValidId(messageId);
+      }
+    }
+  }
+}

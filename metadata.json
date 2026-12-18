@@ -1,0 +1,6 @@
+{
+  "name": "Persona",
+  "description": "Create custom AI characters with unique personalities and backstories, and have real-time conversations with them.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
